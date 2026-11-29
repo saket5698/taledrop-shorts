@@ -164,5 +164,18 @@
       "Wikipedia, \"The Hum\" (persistent low-frequency humming reported worldwide, often impossible to locate) https://en.wikipedia.org/wiki/The_Hum"
     ],
     "status": "youtube published; instagram failed: Instagram create media container failed (401): Authentication Error"
+  },
+  {
+    "date": "2026-11-29T19:21:22.341452+05:30",
+    "slug": "stick-story-20261129-1338",
+    "mode": "stick-story",
+    "title": "Earthquake? Running Outside Is the Trap - Do This Instead",
+    "youtube_url": "https://www.youtube.com/watch?v=AkhDivprXsw",
+    "instagram_url": null,
+    "sources": [
+      "Ready.gov, \"Earthquakes\" (drop, cover, hold on; skip doorways, in-bed and aftershock guidance) https://www.ready.gov/earthquakes",
+      "U.S. Geological Survey, \"Earthquakes\" (official earthquake hazards and shaking information) https://www.usgs.gov/programs/earthquake-hazards/earthquakes"
+    ],
+    "status": "youtube published; instagram failed: Instagram create media container failed (401): Authentication Error"
   }
 ]
