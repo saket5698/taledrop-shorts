@@ -187,5 +187,18 @@
       "Wikipedia: Aeroelasticity https://en.wikipedia.org/wiki/Aeroelasticity"
     ],
     "published_at": "2026-11-29T21:30:00Z"
+  },
+  {
+    "date": "2026-11-30T19:46:59.799092+05:30",
+    "slug": "stick-story-20261130-1354",
+    "mode": "stick-story",
+    "title": "Lightning? Sheltering Under a Tree Is the Trap - Do This Instead",
+    "youtube_url": "https://www.youtube.com/watch?v=60EbD0QEdA0",
+    "instagram_url": null,
+    "sources": [
+      "National Weather Service, \"Lightning Safety Tips and Resources\" (supports going indoors, hard-topped vehicle shelter, the 30-30 rule, and bolts striking miles from a storm) https://www.weather.gov/safety/lightning",
+      "National Weather Service, \"Lightning Myths\" (supports tree shelter as a leading cause of casualties, side flashes, crouching and lying flat myths) https://www.weather.gov/safety/lightning-myths"
+    ],
+    "status": "youtube published; instagram failed: Instagram create media container failed (401): Authentication Error"
   }
 ]
