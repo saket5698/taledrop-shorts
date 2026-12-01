@@ -36,7 +36,9 @@ jobs:
                     "access_token": token}
 
           probe("query, no app_id", params=dict(common))
-          probe("query, with app_id", params={**common, "app_id": app or "1125696607109973"})
+          probe("query, with SECRET app_id", params={**common, "app_id": app or "1125696607109973"})
+          probe("query, with HARDCODED app_id", params={**common, "app_id": "1125696607109973"})
+          print(f"secret app_id differs from hardcoded default: {bool(app) and app != '1125696607109973'}")
           probe("body, no app_id", data=dict(common))
           probe("query, token first + fields", params={"access_token": token, "media_type": "REELS",
                                                        "video_url": os.environ["VIDEO_URL"],
