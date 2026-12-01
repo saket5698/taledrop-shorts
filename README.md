@@ -62,6 +62,12 @@ Sign in with the account that owns/manages TaleDrop. Paste the three printed val
 
 Use the Meta Graph API with `instagram_content_publish` and `pages_manage_posts` (or the scopes required by your app). The connected account must be an **Instagram Business** account linked to a Facebook Page you administer. Tokens expire; refresh or replace `IG_ACCESS_TOKEN` when Meta invalidates it.
 
+Notes that save hours:
+
+- The Graph API needs **no `app_id` parameter**. Sending one that does not match the token's app returns `403 (#200) Provide valid app ID` on reads and `401 Authentication Error` on publish.
+- If your app enforces *Require App Secret*, also set `IG_APP_SECRET`; `publish.py` then sends `appsecret_proof` automatically.
+- Failed Reels can be retried without touching YouTube: run **Actions → Instagram backfill** with the original `shorts.yml` run id and slug, or locally `python scripts/publish.py --project work/<slug> --ig-only`.
+
 ### 5. Test before trusting the schedule
 
 In GitHub, open **Actions → TaleDrop daily shorts → Run workflow** and pick `dark-mythology-history` (or `deep-dive` / `stick-story` for a manual run). Watch the job. On success you will see:

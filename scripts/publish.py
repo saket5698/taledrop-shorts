@@ -6,13 +6,15 @@ Deterministic, unattended, no approval prompts. Called by build_short.sh after t
 Required environment:
   YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, YOUTUBE_REFRESH_TOKEN
   IG_ACCESS_TOKEN, IG_USER_ID
-Optional: IG_APP_ID (defaults to the TaleDrop Meta app id)
+Optional (diagnostics only): IG_APP_ID
 Optional (recommended for stable public video URLs):
   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_PUBLIC_BASE_URL
 
 If R2 is not configured, the MP4 is hosted on uguu.se (public, ~3 hour expiry) and the URL is verified.
 """
 import argparse
+import hashlib
+import hmac
 import json
 import os
 import sys
@@ -31,17 +33,15 @@ HISTORY = STATE / "history.json"
 LOG = ROOT / "AUTO_LOG.md"
 LANG = "en"   # "hi" writes state-hi/history.json + AUTO_LOG-hi.md so the two channels never share history
 IG_API = "https://graph.facebook.com/v21.0"
-IG_APP_ID = os.environ.get("IG_APP_ID") or "1125696607109973"
 YT_SCOPES = ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube"]
-
 IST = timezone(timedelta(hours=5, minutes=30))
 TAG_BLOCK = ["truestory", "shorts", "facts", "storytime", "didyouknow", "viral", "animation", "taledrop"]
 
 IG_BLOCKED_HINT = (
-    "Instagram token diagnosis: the Meta app behind IG_ACCESS_TOKEN has API access blocked "
-    "(code 200 / subcode 5258005). Generate a fresh long-lived token from a Meta app with "
-    "instagram_basic + instagram_content_publish + pages_show_list + business_management, "
-    "then update IG_ACCESS_TOKEN, IG_USER_ID and IG_APP_ID."
+    "Instagram token diagnosis: publish attempt rejected. Confirm IG_ACCESS_TOKEN is a Page token for "
+    "the TaleDrop Page, the Meta app has instagram_content_publish + pages_manage_posts, and the token "
+    "has not expired. Set IG_APP_SECRET too if the app enforces appsecret_proof. The Graph API needs no "
+    "app_id parameter; sending a mismatched one caused 403/401 responses."
 )
 
 
@@ -50,9 +50,53 @@ def fail(msg):
 
 
 def ig_params(extra):
+    # The Graph API authenticates with access_token alone. Adding app_id here makes
+    # Meta reject Page tokens that were issued by a different app (403 "Provide
+    # valid app ID" on reads, 401 "Authentication Error" on media container create).
     params = dict(extra)
-    params.setdefault("app_id", IG_APP_ID)
+    secret = os.environ.get("IG_APP_SECRET")
+    token = params.get("access_token")
+    if secret and token:
+        params.setdefault(
+            "appsecret_proof",
+            hmac.new(secret.encode(), str(token).encode(), hashlib.sha256).hexdigest(),
+        )
     return params
+
+
+# Transient auth/edge rejections and rate limits are worth one more try.
+IG_RETRY_STATUS = {401, 403, 408, 429, 500, 502, 503, 504}
+
+
+def ig_call(session, method, url, payload, what, attempts=4):
+    """Call the Graph API with bounded backoff on transient failures."""
+    delay = 15
+    last = None
+    for attempt in range(1, attempts + 1):
+        try:
+            if method == "GET":
+                r = session.get(url, params=ig_params(payload), timeout=60)
+            else:
+                r = session.post(url, params=ig_params(payload), timeout=90)
+        except requests.RequestException as exc:
+            last = f"network error: {exc}"
+            r = None
+        if r is not None and r.ok:
+            return r
+        if r is not None:
+            try:
+                body = r.json()
+            except Exception:
+                body = {}
+            err = body.get("error") if isinstance(body, dict) else None
+            last = f"({r.status_code}): {(err or {}).get('message') or r.text[:200]}"
+            if r.status_code not in IG_RETRY_STATUS:
+                api_error(r, what)
+        print(f"{what} attempt {attempt}/{attempts} failed {last}; retrying in {delay}s", file=sys.stderr)
+        if attempt < attempts:
+            time.sleep(delay)
+            delay = min(delay * 2, 120)
+    fail(f"{what} failed after {attempts} attempts: {last}")
 
 
 def api_error(resp, what):
@@ -62,8 +106,16 @@ def api_error(resp, what):
         body = {"text": resp.text[:300]}
     err = body.get("error") if isinstance(body, dict) else None
     detail = err.get("message") if isinstance(err, dict) else body
-    if isinstance(err, dict) and err.get("error_user_msg"):
-        detail = f"{detail} / {err['error_user_msg']}"
+    if isinstance(err, dict):
+        if err.get("error_user_msg"):
+            detail = f"{detail} / {err['error_user_msg']}"
+        bits = [
+            f"{key}={err[key]}"
+            for key in ("code", "error_subcode", "fbtrace_id")
+            if err.get(key) is not None
+        ]
+        if bits:
+            detail = f"{detail} ({', '.join(bits)})"
     fail(f"{what} failed ({resp.status_code}): {detail}")
 
 
@@ -248,19 +300,28 @@ def yt_upload(youtube, mp4: Path, cover: Path, title, description, tags):
 
 
 def ig_existing(session, ig_user, title, caption):
-    r = session.get(
-        f"{IG_API}/{ig_user}/media",
-        params=ig_params({"fields": "id,caption,timestamp,permalink", "limit": "25"}),
-        timeout=45,
-    )
-    if r.status_code == 403:
-        print(
-            "WARNING: Instagram media list unavailable (403); using local history for duplicate checks",
-            file=sys.stderr,
+    payload = {
+        "fields": "id,caption,timestamp,permalink",
+        "limit": "25",
+        "access_token": os.environ["IG_ACCESS_TOKEN"],
+    }
+    try:
+        r = ig_call(
+            session,
+            "GET",
+            f"{IG_API}/{ig_user}/media",
+            payload,
+            "Instagram media list",
+            attempts=2,
         )
-        return None
-    if not r.ok:
-        api_error(r, "Instagram media list")
+    except RuntimeError as exc:
+        if "(403)" in str(exc):
+            print(
+                "WARNING: Instagram media list unavailable (403); using local history for duplicate checks",
+                file=sys.stderr,
+            )
+            return None
+        raise
     for item in r.json().get("data", []):
         existing = item.get("caption") or ""
         if existing.strip() == caption or title in existing:
@@ -269,26 +330,33 @@ def ig_existing(session, ig_user, title, caption):
 
 
 def ig_publish(session, ig_user, video_url, title, caption):
-    r = session.post(
+    token = os.environ["IG_ACCESS_TOKEN"]
+    r = ig_call(
+        session,
+        "POST",
         f"{IG_API}/{ig_user}/media",
-        params=ig_params({"media_type": "REELS", "video_url": video_url, "caption": caption}),
-        timeout=90,
+        {
+            "media_type": "REELS",
+            "video_url": video_url,
+            "caption": caption,
+            "access_token": token,
+        },
+        "Instagram create media container",
     )
-    if not r.ok:
-        api_error(r, "Instagram create media container")
     container = r.json().get("id")
     if not container:
         fail("Instagram create container returned no id")
 
     status = "IN_PROGRESS"
     for attempt in range(20):
-        q = session.get(
+        q = ig_call(
+            session,
+            "GET",
             f"{IG_API}/{container}",
-            params=ig_params({"fields": "id,status,status_code"}),
-            timeout=45,
+            {"fields": "id,status,status_code", "access_token": token},
+            "Instagram container status",
+            attempts=3,
         )
-        if not q.ok:
-            api_error(q, "Instagram container status")
         data = q.json()
         status = data.get("status_code", "IN_PROGRESS")
         if status == "FINISHED":
@@ -300,9 +368,10 @@ def ig_publish(session, ig_user, video_url, title, caption):
     if status != "FINISHED":
         fail("Instagram processing timeout")
 
+    # Not retried: a lost response here could still have published the Reel.
     p = session.post(
         f"{IG_API}/{ig_user}/media_publish",
-        params=ig_params({"creation_id": container}),
+        params=ig_params({"creation_id": container, "access_token": token}),
         timeout=90,
     )
     if not p.ok:
@@ -311,13 +380,17 @@ def ig_publish(session, ig_user, video_url, title, caption):
     if not media_id:
         fail("Instagram publish returned no media id")
 
-    v = session.get(
+    v = ig_call(
+        session,
+        "GET",
         f"{IG_API}/{media_id}",
-        params=ig_params({"fields": "id,caption,media_type,timestamp,permalink"}),
-        timeout=45,
+        {
+            "fields": "id,caption,media_type,timestamp,permalink",
+            "access_token": token,
+        },
+        "Instagram verify",
+        attempts=3,
     )
-    if not v.ok:
-        api_error(v, "Instagram verify")
     permalink = v.json().get("permalink") or f"https://www.instagram.com/({media_id})"
     return media_id, permalink
 
@@ -327,12 +400,24 @@ def main():
     ap.add_argument("--project", required=True)
     ap.add_argument("--mode", default="")
     ap.add_argument("--lang", default="", help="en (default) or hi; hindi-* modes imply hi")
+    ap.add_argument(
+        "--ig-only",
+        action="store_true",
+        help="skip YouTube and only (re)publish the Instagram Reel for an existing project",
+    )
     args = ap.parse_args()
     use_language(args.lang or ("hi" if args.mode.startswith("hindi") else "en"))
 
     project = Path(args.project).resolve()
     meta = json.loads((project / "publish.json").read_text(encoding="utf-8"))
-    script = json.loads((project / "script.json").read_text(encoding="utf-8"))
+    script_path = project / "script.json"
+    if script_path.exists():
+        script = json.loads(script_path.read_text(encoding="utf-8"))
+    elif args.ig_only:
+        print("WARNING: script.json missing; validating from publish.json only", file=sys.stderr)
+        script = {"title": meta.get("title", ""), "sources": []}
+    else:
+        fail(f"missing script.json in {project}")
     title, description, tags, caption = validate(meta, script)
 
     mp4 = project / "renders" / f"{project.name}.mp4"
@@ -366,7 +451,7 @@ def main():
         current.append(entry)
         save_history(current)
 
-    if not yt_url:
+    if not yt_url and not args.ig_only:
         youtube = youtube_client()
         duplicate = yt_existing_title(youtube, title)
         if duplicate:
@@ -379,7 +464,10 @@ def main():
         # Save immediately so a later Instagram failure cannot cause a duplicate YouTube upload on retry.
         record("youtube uploaded; instagram pending")
     else:
-        print(f"resuming existing YouTube upload: {yt_url}")
+        if yt_url:
+            print(f"resuming existing YouTube upload: {yt_url}")
+        else:
+            print("Instagram-only run: skipping YouTube upload")
         video_url = None
 
     ig_user = os.environ.get("IG_ACCESS_TOKEN") and os.environ.get("IG_USER_ID")
@@ -403,7 +491,7 @@ def main():
             reason = str(exc).replace("\n", " ")[:300]
             status = f"youtube published; instagram failed: {reason}"
             print(f"WARNING: Instagram Reel failed, YouTube is still live: {reason}", file=sys.stderr)
-            if "API access blocked" in reason or '"code":200' in reason or "OAuthException" in reason:
+            if "API access blocked" in reason or "code=200" in reason or "OAuthException" in reason:
                 print(IG_BLOCKED_HINT, file=sys.stderr)
 
     record(status)
