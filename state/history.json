@@ -210,5 +210,18 @@
       "BBC News: The concrete blocks that once protected Britain — acoustic sound mirrors built along the English coast to detect approaching aircraft, now silent and abandoned https://www.bbc.co.uk/news/in-pictures-46348917"
     ],
     "published_at": "2026-11-30T21:45:00Z"
+  },
+  {
+    "date": "2026-12-01T14:51:12.131199+05:30",
+    "slug": "spooky-stick-story-20261201-0858",
+    "mode": "spooky-stick-story",
+    "title": "Your Pocket Buzzes at 3 A.M. - Your Phone Is Downstairs",
+    "youtube_url": "https://www.youtube.com/watch?v=j-603-S9RvE",
+    "instagram_url": null,
+    "sources": [
+      "Wikipedia, \"Phantom vibration syndrome\" (supports that people feel a phone buzz when no call or vibration happened) https://en.wikipedia.org/wiki/Phantom_vibration_syndrome",
+      "BMJ via PubMed, \"Phantom vibration syndrome among medical staff: a cross sectional survey\" (supports survey evidence that phone users commonly report phantom vibrations) https://pubmed.ncbi.nlm.nih.gov/21159761"
+    ],
+    "status": "youtube published; instagram failed: Instagram create media container failed (401): Authentication Error"
   }
 ]
