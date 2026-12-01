@@ -8,63 +8,42 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Probe container creation with and without app_id
+      - name: Reproduce publish.py request shape
         env:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_APP_ID: ${{ secrets.IG_APP_ID }}
           VIDEO_URL: https://d.uguu.se/YBPpGejXEtSr.mp4
         run: |
+          pip install -q requests
           python3 - <<'PY'
-          import json, os, time, urllib.parse, urllib.request, urllib.error
+          import json, os, requests
 
           token = os.environ["IG_ACCESS_TOKEN"]
           ig = os.environ["IG_USER_ID"]
           app = os.environ.get("IG_APP_ID") or ""
           base = "https://graph.facebook.com/v21.0"
+          s = requests.Session()
 
-          def call(method, path, params):
-              if method == "POST":
-                  req = urllib.request.Request(base + path, data=urllib.parse.urlencode(params).encode(), method="POST")
-              else:
-                  req = urllib.request.Request(base + path + "?" + urllib.parse.urlencode(params), method="GET")
-              try:
-                  with urllib.request.urlopen(req, timeout=60) as r:
-                      body = r.read().decode("utf-8", "ignore")
-                      print(f"{method} {path} -> HTTP {r.status}")
-                      print(body[:600])
-                      return r.status, body
-              except urllib.error.HTTPError as e:
-                  body = e.read().decode("utf-8", "ignore")
-                  print(f"{method} {path} -> HTTP {e.code}")
-                  print(body[:600])
-                  return e.code, body
+          def probe(label, **kwargs):
+              r = s.post(f"{base}/{ig}/media", timeout=90, **kwargs)
+              body = r.text[:400].replace("\n", " ")
+              print(f"{label}: HTTP {r.status_code} {body}")
+              return r
 
-          call("GET", "/me", {"fields": "id,name", "access_token": token})
-          call("GET", f"/{ig}/media", {"fields": "id,caption", "limit": "1", "access_token": token})
-          if app:
-              call("GET", f"/{ig}/media", {"fields": "id,caption", "limit": "1", "access_token": token, "app_id": app})
+          common = {"media_type": "REELS", "video_url": os.environ["VIDEO_URL"],
+                    "caption": "TaleDrop request-shape probe (unpublished)",
+                    "access_token": token}
 
-          status, body = call("POST", f"/{ig}/media", {
-              "media_type": "REELS",
-              "video_url": os.environ["VIDEO_URL"],
-              "caption": "TaleDrop token diagnostic (unpublished)",
-              "access_token": token,
-          })
-          try:
-              container = json.loads(body).get("id")
-          except Exception:
-              container = None
-          if container:
-              time.sleep(5)
-              call("GET", f"/{container}", {"fields": "id,status,status_code", "access_token": token})
+          probe("query, no app_id", params=dict(common))
+          probe("query, with app_id", params={**common, "app_id": app or "1125696607109973"})
+          probe("body, no app_id", data=dict(common))
+          probe("query, token first + fields", params={"access_token": token, "media_type": "REELS",
+                                                       "video_url": os.environ["VIDEO_URL"],
+                                                       "caption": "TaleDrop probe 4 (unpublished)"})
 
-          if app:
-              call("POST", f"/{ig}/media", {
-                  "media_type": "REELS",
-                  "video_url": os.environ["VIDEO_URL"],
-                  "caption": "TaleDrop token diagnostic with app_id (unpublished)",
-                  "access_token": token,
-                  "app_id": app,
-              })
+          r = s.get(f"{base}/{ig}/media",
+                    params={"fields": "id,caption,permalink", "limit": "3", "access_token": token},
+                    timeout=45)
+          print(f"list media: HTTP {r.status_code} {r.text[:300]}")
           PY
