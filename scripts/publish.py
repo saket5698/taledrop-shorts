@@ -380,18 +380,23 @@ def ig_publish(session, ig_user, video_url, title, caption):
     if not media_id:
         fail("Instagram publish returned no media id")
 
-    v = ig_call(
-        session,
-        "GET",
-        f"{IG_API}/{media_id}",
-        {
-            "fields": "id,caption,media_type,timestamp,permalink",
-            "access_token": token,
-        },
-        "Instagram verify",
-        attempts=3,
-    )
-    permalink = v.json().get("permalink") or f"https://www.instagram.com/({media_id})"
+    try:
+        v = ig_call(
+            session,
+            "GET",
+            f"{IG_API}/{media_id}",
+            {
+                "fields": "id,caption,media_type,timestamp,permalink",
+                "access_token": token,
+            },
+            "Instagram verify",
+            attempts=3,
+        )
+        permalink = v.json().get("permalink") or f"https://www.instagram.com/({media_id})"
+    except Exception as exc:
+        # The Reel is already live at this point; a failed read must not look like a failed publish.
+        print(f"WARNING: Instagram verify failed after publish: {exc}", file=sys.stderr)
+        permalink = f"https://www.instagram.com/({media_id})"
     return media_id, permalink
 
 
