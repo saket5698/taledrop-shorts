@@ -233,5 +233,15 @@
     "instagram_url": "https://www.instagram.com/reel/DgaSOAiqm9O/",
     "sources": [],
     "status": "youtube+instagram published"
+  },
+  {
+    "slug": "hindi-20261201",
+    "mode": "longform",
+    "title": "वो नाम जो किसी ने नहीं बोला | अंधेरे के पीछे",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Ideomotor_phenomenon",
+      "https://en.wikipedia.org/wiki/Ouija"
+    ],
+    "published_at": "2026-12-01T21:00:00Z"
   }
 ]
