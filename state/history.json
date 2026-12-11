@@ -346,5 +346,15 @@
       "Mayo Clinic, \"Hypothermia - Diagnosis and treatment\" (supports why hot water, rubbing and alcohol are dangerous) https://www.mayoclinic.org/diseases-conditions/hypothermia/diagnosis-treatment/drc-20352683"
     ],
     "status": "youtube published; instagram failed: all video hosts failed: catbox.moe try 2: 412 Client Error: Precondition Failed for url: https://catbox.moe/user/api.php | litterbox.catbox.moe try 1: 412 Client Error: Precondition Failed for url: https://litterbox.catbox.moe/resources/internals/api.php | litterbox.catbox.moe try 2: 412 Client Erro"
+  },
+  {
+    "slug": "hindi-20261211",
+    "mode": "longform",
+    "title": "जिस किताब ने मेरा नाम पढ़ा | अंधेरे के पीछे",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Voynich_manuscript",
+      "https://en.wikipedia.org/wiki/Beinecke_Rare_Book_%26_Manuscript_Library"
+    ],
+    "published_at": "2026-12-11T21:00:00Z"
   }
 ]
