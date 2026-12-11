@@ -333,5 +333,18 @@
       "https://en.wikipedia.org/wiki/El_Castillo,_Chichen_Itza"
     ],
     "published_at": "2026-12-10T21:00:00Z"
+  },
+  {
+    "date": "2026-12-11T20:04:15.001285+05:30",
+    "slug": "stick-story-20261211-1416",
+    "mode": "stick-story",
+    "title": "Hypothermia? A Hot Shower Is the Trap - Do This",
+    "youtube_url": "https://www.youtube.com/watch?v=bUpKPoSUUyw",
+    "instagram_url": null,
+    "sources": [
+      "CDC, \"Cold Stress | NIOSH\" (supports hypothermia first aid and gradual rewarming guidance) https://www.cdc.gov/niosh/topics/coldstress/default.html",
+      "Mayo Clinic, \"Hypothermia - Diagnosis and treatment\" (supports why hot water, rubbing and alcohol are dangerous) https://www.mayoclinic.org/diseases-conditions/hypothermia/diagnosis-treatment/drc-20352683"
+    ],
+    "status": "youtube published; instagram failed: all video hosts failed: catbox.moe try 2: 412 Client Error: Precondition Failed for url: https://catbox.moe/user/api.php | litterbox.catbox.moe try 1: 412 Client Error: Precondition Failed for url: https://litterbox.catbox.moe/resources/internals/api.php | litterbox.catbox.moe try 2: 412 Client Erro"
   }
 ]
