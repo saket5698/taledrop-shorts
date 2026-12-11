@@ -1,0 +1,38 @@
+{
+  "title": "The Midnight Visitor",
+  "voice": "edge:en-US-GuyNeural",
+  "speed": 0.92,
+  "lead": 1.2,
+  "outro": 1.1,
+  "gap": 0.30,
+  "music": "tension",
+  "ambience": "rain",
+  "sources": [
+    "Wikipedia, \"Churel\" (South Asian folklore; the story draws on the warning not to answer a stranger after dark) https://en.wikipedia.org/wiki/Churel",
+    "Britannica, \"Folk literature\" (oral warning tales and supernatural motifs) https://www.britannica.com/art/folk-literature"
+  ],
+  "visual_labels": [
+    "VILLAGE_RAIN",
+    "ROOM_LAMP",
+    "WINDOW_RAIN",
+    "ROOM_WARNING",
+    "DOOR_KNOCK",
+    "FACE_FEAR",
+    "SHADOW_REACH",
+    "ROOM_QUIET",
+    "MORNING_EMPTY",
+    "END_CARD"
+  ],
+  "lines": [
+    { "text": "At midnight, someone knocked on an isolated village door.", "caps": "At *midnight, | someone *knocked | on an *isolated | village *door." },
+    { "text": "The mother held her son close. The rain would not stop.", "caps": "The *mother held | her *son close. | The *rain | would not *stop." },
+    { "text": "A voice outside asked for shelter from the storm.", "caps": "A *voice outside | asked for *shelter | from the *storm." },
+    { "text": "She remembered the old warning: never open after midnight.", "caps": "She *remembered | the old *warning: | never *open | after *midnight." },
+    { "text": "Then the stranger said her son's name through the wood.", "caps": "Then the *stranger | said her *son's name | through the *wood." },
+    { "text": "She had never told anyone his name. Not one living soul.", "caps": "She had *never | told *anyone | his *name. | Not one *living soul." },
+    { "text": "A thin shadow slid beneath the door and stopped at her feet.", "caps": "A thin *shadow | slid *beneath | the *door | and stopped at her *feet." },
+    { "text": "She lit the lamp. The knocking stopped. The room went cold.", "caps": "She lit the *lamp. | The *knocking stopped. | The room went *cold." },
+    { "text": "At dawn, the door was locked. A handprint was inside.", "caps": "At *dawn, | the door was *locked. | A *handprint | was *inside." },
+    { "text": "The story says some visitors never need a door.", "caps": "The *story says | some *visitors | never *need | a *door." }
+  ]
+}

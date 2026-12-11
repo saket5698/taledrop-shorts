@@ -189,6 +189,55 @@ def verify_url(url, session):
     return url
 
 
+def _uguu_upload(mp4: Path, session):
+    with mp4.open("rb") as fh:
+        r = session.post(
+            "https://uguu.se/upload",
+            files={"files[]": (mp4.name, fh, "video/mp4")},
+            timeout=240,
+        )
+    r.raise_for_status()
+    return r.json()["files"][0]["url"]
+
+
+def _catbox_upload(mp4: Path, session):
+    with mp4.open("rb") as fh:
+        r = session.post(
+            "https://catbox.moe/user/api.php",
+            data={"reqtype": "fileupload"},
+            files={"fileToUpload": (mp4.name, fh, "video/mp4")},
+            timeout=240,
+        )
+    r.raise_for_status()
+    body = r.text.strip()
+    if not body.startswith("http"):
+        fail(f"catbox returned {body[:120]!r}")
+    return body
+
+
+def _litterbox_upload(mp4: Path, session):
+    with mp4.open("rb") as fh:
+        r = session.post(
+            "https://litterbox.catbox.moe/resources/internals/api.php",
+            data={"reqtype": "fileupload", "time": "3h"},
+            files={"fileToUpload": (mp4.name, fh, "video/mp4")},
+            timeout=240,
+        )
+    r.raise_for_status()
+    body = r.text.strip()
+    if not body.startswith("http"):
+        fail(f"litterbox returned {body[:120]!r}")
+    return body
+
+
+# Temporary hosts, tried in order with retries. Instagram only needs a public MP4 for ~1 minute.
+TEMP_HOSTS = (
+    ("catbox.moe", _catbox_upload),
+    ("litterbox.catbox.moe", _litterbox_upload),
+    ("uguu.se", _uguu_upload),
+)
+
+
 def host_video(mp4: Path, slug: str, session):
     account = os.environ.get("R2_ACCOUNT_ID")
     key_id = os.environ.get("R2_ACCESS_KEY_ID")
@@ -211,22 +260,20 @@ def host_video(mp4: Path, slug: str, session):
         print(f"hosted on R2: {url}")
         return verify_url(url, session)
 
-    print("R2 not configured; hosting on uguu.se (~3 hour expiry)")
-    with mp4.open("rb") as fh:
-        r = session.post(
-            "https://uguu.se/upload",
-            files={"files[]": (mp4.name, fh, "video/mp4")},
-            timeout=240,
-        )
-    if not r.ok:
-        api_error(r, "uguu upload")
-    try:
-        files = r.json().get("files") or []
-        url = files[0]["url"]
-    except Exception as exc:
-        fail(f"could not read uguu response: {exc}")
-    print(f"hosted on uguu: {url}")
-    return verify_url(url, session)
+    print("R2 not configured; using a temporary host (~3 hour expiry)")
+    failures = []
+    for name, uploader in TEMP_HOSTS:
+        for attempt in (1, 2):
+            try:
+                url = uploader(mp4, session)
+                verify_url(url, session)
+                print(f"hosted on {name}: {url}")
+                return url
+            except Exception as exc:
+                failures.append(f"{name} try {attempt}: {str(exc)[:160]}")
+                print(f"WARNING: {name} hosting failed (try {attempt}): {exc}", file=sys.stderr)
+                time.sleep(5)
+    fail("all video hosts failed: " + " | ".join(failures[-5:]))
 
 
 def youtube_client():
@@ -456,6 +503,7 @@ def main():
         current.append(entry)
         save_history(current)
 
+    video_url = None
     if not yt_url and not args.ig_only:
         youtube = youtube_client()
         duplicate = yt_existing_title(youtube, title)
@@ -464,7 +512,6 @@ def main():
             append_log(f"SKIPPED-DUPLICATE | {args.mode} | `{slug}` | {title} | {duplicate}")
             print(json.dumps({"status": "skipped-duplicate", "youtube_url": duplicate}))
             return
-        video_url = host_video(mp4, slug, session) if (os.environ.get("IG_ACCESS_TOKEN") and os.environ.get("IG_USER_ID")) else None
         yt_url = yt_upload(youtube, mp4, cover, title, description, tags)
         # Save immediately so a later Instagram failure cannot cause a duplicate YouTube upload on retry.
         record("youtube uploaded; instagram pending")
@@ -473,7 +520,6 @@ def main():
             print(f"resuming existing YouTube upload: {yt_url}")
         else:
             print("Instagram-only run: skipping YouTube upload")
-        video_url = None
 
     ig_user = os.environ.get("IG_ACCESS_TOKEN") and os.environ.get("IG_USER_ID")
     if ig_url:
