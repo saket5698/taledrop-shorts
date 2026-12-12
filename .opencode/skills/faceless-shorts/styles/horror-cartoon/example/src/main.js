@@ -19,7 +19,11 @@ function draw(t) {
   const punch = 1 + 0.06 * (1 - eo(clamp(lt / 0.25)));
   const drift = 1 + (sh.zoom ?? 0.06) * eio(clamp(lt / d));
   const [cx, cy] = sh.cam || [540, 900];
-  ctx.save(); ctx.translate(cx, cy); ctx.scale(punch * drift, punch * drift); ctx.translate(-cx, -cy);
+  // handheld sway + a short shake on knocks and thunder
+  const swayX = Math.sin(t * 0.63) * 1.8, swayY = Math.cos(t * 0.48) * 1.4;
+  const shake = (sh.shake || 0) * Math.exp(-lt * 5.5) * Math.sin(lt * 68);
+  ctx.save(); ctx.translate(cx + swayX + shake, cy + swayY);
+  ctx.scale(punch * drift, punch * drift); ctx.translate(-cx, -cy);
   sh.draw(lt, d, t);
   ctx.restore();
   ctx.globalAlpha = 1; ctx.letterSpacing = '0px';
@@ -27,7 +31,9 @@ function draw(t) {
   // fade from / to black on the first and last 0.25 s
   const fade = Math.min(clamp(t / 0.25), clamp((T.dur - t) / 0.35));
   if (fade < 1) { ctx.fillStyle = '#000'; ctx.globalAlpha = 1 - fade; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
-  drawCaption(t);
+  // the end card starts before the final caption ends — hide captions once it fades in
+  const capHidden = i === S.length - 1 && lt > Math.max(0.8, d - 2.40);
+  if (!capHidden) drawCaption(t);
 }
 
 (async () => {

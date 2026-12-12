@@ -4,7 +4,7 @@
 // A chunk appears 0.05 s before its first word and stays until the next chunk (or shortly after the line ends).
 import { ctx, C, clamp, lerp, seg, eob } from './lib.js';
 import { T, lineWords } from './timing.js';
-import { captionBar, CAPLOOK } from './kit.js';
+import { captionBar, captionScrim, CAPLOOK } from './kit.js';
 
 export const CAP = { y: 1400, size: 150, maxW: 900 };
 let caps = [];
@@ -42,6 +42,7 @@ export const captionList = () => caps;
 
 export function drawCaption(t) {
   const c = caps.find((c) => t >= c.s && t < c.e); if (!c) return;
-  const lt = t - c.s, sc = lt < 0.18 ? lerp(0.7, 1, eob(seg(lt, 0, 0.18))) : 1;
+  const lt = t - c.s, sc = lt < 0.18 ? lerp(0.86, 1, eob(seg(lt, 0, 0.18))) : 1;
+  captionScrim(1);
   captionBar(c.words, 540, CAPLOOK.y, sc);
 }

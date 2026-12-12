@@ -23,9 +23,9 @@ STEPS
 - `music`: `tension`
 - `ambience`: `rain`
 - `sources`: array of exactly 2 strings, each `Publisher, "Title" (what it supports) https://full-url`
-- `visual_labels`: array of exactly 10 scene labels, one per line, ordered to match `lines`. Each label starts with one of these scene words, optionally followed by `_` and a mood word:
-  `VILLAGE`, `ROOM`, `DOOR`, `WINDOW`, `HALLWAY`, `FACE`, `SHADOW`, `MORNING`, `END`.
-  Good examples: `VILLAGE_RAIN`, `ROOM_LAMP`, `DOOR_KNOCK`, `FACE_FEAR`, `WINDOW_RAIN`, `HALLWAY_DARK`, `SHADOW_REACH`, `ROOM_QUIET`, `MORNING_EMPTY`, `END_CARD`.
+- `visual_labels`: array of exactly 10 scene labels, one per line, ordered to match `lines`. Each label starts with one of these scene words: `VILLAGE`, `ROOM`, `DOOR`, `WINDOW`, `HALLWAY`, `FACE`, `SHADOW`, `MORNING`, `END`. A second word picks the beat inside that scene:
+  `_HOOD` (window), `_PRINT` or `_HAND` (door), `_KNOCK` (door), `_REACH` (shadow), `_DARK` (hallway), `_EMPTY` (morning).
+  Good examples: `VILLAGE_RAIN`, `ROOM_LAMP`, `DOOR_KNOCK`, `FACE_FEAR`, `WINDOW_HOOD`, `HALLWAY_DARK`, `SHADOW_REACH`, `DOOR_PRINT`, `MORNING_EMPTY`, `END_CARD`.
   Use at least five different scenes. Do not use the same label more than twice.
 - `lines`: exactly 10 objects, each `{ "text": "...", "caps": "chunk | chunk" }`. Total 90–105 words. First line is a hook that lands in the first 2 seconds. Structure: hook → place → warning → stranger → wrong detail → rising dread → reveal → twist → closing warning. Each caption chunk is 1–3 words with exactly one leading `*` marking the highlighted word.
 
