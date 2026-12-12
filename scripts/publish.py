@@ -10,7 +10,8 @@ Optional (diagnostics only): IG_APP_ID
 Optional (recommended for stable public video URLs):
   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_PUBLIC_BASE_URL
 
-If R2 is not configured, the MP4 is hosted on uguu.se (public, ~3 hour expiry) and the URL is verified.
+If R2 is not configured, the MP4 is hosted as a public GitHub release asset (or a free temp host as a
+fallback) and the URL is verified before Instagram is asked to ingest it.
 """
 import argparse
 import hashlib
@@ -184,7 +185,11 @@ def verify_url(url, session):
     except Exception as exc:
         fail(f"URL verification request failed: {exc}")
     ctype = r.headers.get("Content-Type", "").split(";")[0].strip().lower()
-    if r.status_code not in (200, 206) or ctype != "video/mp4":
+    allowed = {"video/mp4"}
+    if url.startswith("https://github.com/") and url.endswith(".mp4"):
+        # GitHub serves release assets as generic binary; media ingesters sniff the MP4 bytes.
+        allowed.add("application/octet-stream")
+    if r.status_code not in (200, 206) or ctype not in allowed:
         fail(f"URL verification failed: HTTP {r.status_code}, content-type {ctype!r} for {url}")
     return url
 
@@ -230,12 +235,107 @@ def _litterbox_upload(mp4: Path, session):
     return body
 
 
+_HOSTED_ASSETS = []
+
+
+def _github_headers():
+    token = os.environ.get("GITHUB_TOKEN")
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if not token or not repo:
+        fail("GitHub hosting needs GITHUB_TOKEN and GITHUB_REPOSITORY")
+    return repo, {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+
+
+def _github_release_upload(mp4: Path, session):
+    """Upload to a public release asset; works from GitHub runners where free hosts are blocked."""
+    repo, headers = _github_headers()
+    api = f"https://api.github.com/repos/{repo}"
+    tag = "media-assets"
+    r = session.get(f"{api}/releases/tags/{tag}", headers=headers, timeout=45)
+    if r.status_code == 404:
+        r = session.post(
+            f"{api}/releases",
+            headers=headers,
+            json={
+                "tag_name": tag,
+                "name": "Temporary Reel hosts",
+                "body": "Public MP4s kept only while Instagram ingests a Reel. Safe to delete.",
+                "prerelease": True,
+            },
+            timeout=45,
+        )
+        r.raise_for_status()
+        release = r.json()
+    elif r.status_code == 200:
+        release = r.json()
+    else:
+        fail(f"GitHub release lookup failed: HTTP {r.status_code}")
+
+    asset_name = f"{mp4.stem}.mp4"
+    existing = session.get(
+        f"{api}/releases/{release['id']}/assets",
+        headers=headers,
+        params={"per_page": 100},
+        timeout=45,
+    )
+    if existing.status_code == 200:
+        for asset in existing.json():
+            if asset.get("name") == asset_name:
+                session.delete(
+                    f"{api}/releases/assets/{asset['id']}", headers=headers, timeout=45
+                )
+    with mp4.open("rb") as fh:
+        r = session.post(
+            f"https://uploads.github.com/repos/{repo}/releases/{release['id']}/assets",
+            params={"name": asset_name},
+            headers={**headers, "Content-Type": "video/mp4"},
+            data=fh,
+            timeout=600,
+        )
+    if r.status_code >= 300:
+        fail(f"GitHub asset upload failed: HTTP {r.status_code} {r.text[:160]}")
+    asset = r.json()
+    _HOSTED_ASSETS.append((repo, asset["id"]))
+    return f"https://github.com/{repo}/releases/download/{tag}/{asset_name}"
+
+
+def cleanup_hosted():
+    """Best-effort removal of release assets after Instagram finishes ingesting."""
+    for repo, asset_id in _HOSTED_ASSETS:
+        try:
+            token = os.environ.get("GITHUB_TOKEN")
+            if not token:
+                return
+            requests.delete(
+                f"https://api.github.com/repos/{repo}/releases/assets/{asset_id}",
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "Accept": "application/vnd.github+json",
+                    "X-GitHub-Api-Version": "2022-11-28",
+                },
+                timeout=45,
+            )
+        except Exception as exc:
+            print(f"WARNING: could not remove hosted asset: {exc}", file=sys.stderr)
+
+
 # Temporary hosts, tried in order with retries. Instagram only needs a public MP4 for ~1 minute.
 TEMP_HOSTS = (
     ("catbox.moe", _catbox_upload),
     ("litterbox.catbox.moe", _litterbox_upload),
     ("uguu.se", _uguu_upload),
 )
+
+
+def temp_hosts():
+    hosts = []
+    if os.environ.get("GITHUB_TOKEN") and os.environ.get("GITHUB_REPOSITORY"):
+        hosts.append(("github release", _github_release_upload))
+    return hosts + list(TEMP_HOSTS)
 
 
 def host_video(mp4: Path, slug: str, session):
@@ -262,7 +362,7 @@ def host_video(mp4: Path, slug: str, session):
 
     print("R2 not configured; using a temporary host (~3 hour expiry)")
     failures = []
-    for name, uploader in TEMP_HOSTS:
+    for name, uploader in temp_hosts():
         for attempt in (1, 2):
             try:
                 url = uploader(mp4, session)
@@ -544,6 +644,8 @@ def main():
             print(f"WARNING: Instagram Reel failed, YouTube is still live: {reason}", file=sys.stderr)
             if "API access blocked" in reason or "code=200" in reason or "OAuthException" in reason:
                 print(IG_BLOCKED_HINT, file=sys.stderr)
+        finally:
+            cleanup_hosted()
 
     record(status)
     append_log(
