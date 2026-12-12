@@ -356,5 +356,18 @@
       "https://en.wikipedia.org/wiki/Beinecke_Rare_Book_%26_Manuscript_Library"
     ],
     "published_at": "2026-12-11T21:00:00Z"
+  },
+  {
+    "date": "2026-12-12T12:47:23.159116+05:30",
+    "slug": "horror-cartoon-20261212-0703",
+    "mode": "horror-cartoon",
+    "title": "If Rain Calls Your Name, Don't Answer - The Legend Says It Wants In",
+    "youtube_url": "https://www.youtube.com/watch?v=-p4J9KF4JrE",
+    "instagram_url": null,
+    "sources": [
+      "Wikipedia, \"Erlkönig\" (supports the folklore motif of a supernatural being whose voice calls to a child at night) https://en.wikipedia.org/wiki/Erlk%C3%B6nig",
+      "Wikipedia, \"True name\" (supports the folklore law of names, that knowing a name grants power, and the northern English belief that a boggart must never be named) https://en.wikipedia.org/wiki/True_name"
+    ],
+    "status": "youtube published; instagram failed: all video hosts failed: catbox.moe try 2: 412 Client Error: Precondition Failed for url: https://catbox.moe/user/api.php | litterbox.catbox.moe try 1: 412 Client Error: Precondition Failed for url: https://litterbox.catbox.moe/resources/internals/api.php | litterbox.catbox.moe try 2: 412 Client Erro"
   }
 ]
