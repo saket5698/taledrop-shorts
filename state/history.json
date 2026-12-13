@@ -405,5 +405,18 @@
       "https://en.wikipedia.org/wiki/Ohio_State_University_Radio_Observatory"
     ],
     "published_at": "2026-12-12T21:00:00Z"
+  },
+  {
+    "date": "2026-12-13T14:11:05.114704+05:30",
+    "slug": "horror-cartoon-20261213-0831",
+    "mode": "horror-cartoon",
+    "title": "A Black Dog on the Threshold — The Legend Says Don't Meet Its Eye",
+    "youtube_url": "https://www.youtube.com/watch?v=UUmzf01vcvU",
+    "instagram_url": "https://www.instagram.com/reel/Dg4eKyEPvni/",
+    "sources": [
+      "Wikipedia, \"Black Shuck\" (ghostly black dog of East Anglia said to appear with fiery eyes, make no footfall sound, and foreshadow death) https://en.wikipedia.org/wiki/Black_Shuck",
+      "Wikipedia, \"Barghest\" (Northern English legend of a monstrous black dog with fiery eyes that lies across a threshold as a death omen and cannot cross rivers) https://en.wikipedia.org/wiki/Barghest"
+    ],
+    "status": "youtube+instagram published"
   }
 ]
