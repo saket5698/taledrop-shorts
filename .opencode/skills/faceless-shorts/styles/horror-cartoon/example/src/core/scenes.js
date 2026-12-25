@@ -271,7 +271,43 @@ export function doorClose(o = {}) {
   for (let i = 0; i < 6; i++) { const x = 70 + i * 196; ctx.beginPath(); ctx.moveTo(x, 1450); ctx.lineTo(x - 40, H); ctx.stroke(); }
   shade(150, 1640, 360, 90, 'rgba(255,150,60,0.25)', 1);
   // the door
-  door(140, 120, 800, 1330, { t, gapLight: 0.30 + (o.gapLight || 0), handprint: o.handprint, handprintScale: o.handprintScale || 0.30 });
+  const dx = 140, dy = 120, dw = 800, dh = 1330;
+  door(dx, dy, dw, dh, { t, gapLight: 0.30 + (o.gapLight || 0), handprint: o.handprint, handprintScale: o.handprintScale || 0.30 });
+  // lantern light rakes across the left of the slab; the right side falls into cold shadow
+  ctx.save(); ctx.beginPath(); ctx.rect(dx, dy, dw, dh); ctx.clip();
+  const slabLight = ctx.createLinearGradient(dx, dy + dh, dx + dw * 0.85, dy);
+  slabLight.addColorStop(0, 'rgba(255,168,92,0.22)');
+  slabLight.addColorStop(0.42, 'rgba(255,168,92,0.06)');
+  slabLight.addColorStop(0.78, 'rgba(6,8,16,0.22)');
+  slabLight.addColorStop(1, 'rgba(4,6,14,0.42)');
+  ctx.fillStyle = slabLight; ctx.fillRect(dx, dy, dw, dh);
+  // wood grain + knots
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 26; i++) {
+    const gx = dx + 18 + rnd(i * 3.1) * (dw - 36);
+    const gy = dy + 40 + rnd(i * 7.7 + 1) * (dh - 80);
+    const gl = 60 + rnd(i * 2.3 + 2) * 150;
+    ctx.strokeStyle = `rgba(20,10,8,${(0.05 + rnd(i * 5.9) * 0.09).toFixed(3)})`;
+    ctx.lineWidth = 1.5 + rnd(i * 1.7) * 2;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy);
+    ctx.quadraticCurveTo(gx + 8 * (rnd(i) - 0.5), gy + gl * 0.5, gx + 3 * (rnd(i + 4) - 0.5), gy + gl);
+    ctx.stroke();
+  }
+  for (let k = 0; k < 3; k++) {
+    const kx = dx + dw * (0.24 + k * 0.26), ky = dy + dh * (0.44 + (k % 2) * 0.13);
+    ell(kx, ky, 12 + k * 3, 20 + k * 4, 'rgba(24,12,9,0.35)');
+    ell(kx, ky, 6, 11, 'rgba(10,5,4,0.35)');
+  }
+  // cold rim from the window behind the camera, and a shadow under the lintel
+  const rim = ctx.createLinearGradient(dx + dw - 26, 0, dx + dw, 0);
+  rim.addColorStop(0, 'rgba(120,150,210,0)');
+  rim.addColorStop(1, 'rgba(120,150,210,0.14)');
+  ctx.fillStyle = rim; ctx.fillRect(dx + dw - 26, dy, 26, dh);
+  const lintel = ctx.createLinearGradient(0, dy, 0, dy + 90);
+  lintel.addColorStop(0, 'rgba(0,0,0,0.42)'); lintel.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = lintel; ctx.fillRect(dx, dy, dw, 90);
+  ctx.restore();
   // shadow spilling under it
   if (o.shadow) {
     const a = o.shadow;
