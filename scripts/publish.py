@@ -18,6 +18,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import sys
 import time
 from datetime import datetime, timedelta, timezone
@@ -161,13 +162,17 @@ def validate(meta, script):
     if not description or not description.lower().endswith("#shorts"):
         fail("description must end with #shorts")
 
-    tags = meta.get("tags")
-    if not isinstance(tags, list) or not (5 <= len(tags) <= 8):
+    raw_tags = meta.get("tags")
+    if not isinstance(raw_tags, list) or not (5 <= len(raw_tags) <= 8):
         fail("tags must contain 5–8 entries")
-    for tag in tags:
-        t = str(tag).strip()
-        if not t or "#" in t or t != t.lower() or " " in t:
-            fail(f"invalid tag: {tag!r}")
+    tags = []
+    for tag in raw_tags:
+        # Writers occasionally slip in "#Hashtag" or a two-word tag; normalize instead of aborting the publish.
+        t = re.sub(r"[\s#]+", "", str(tag).strip().lower())
+        if t and t not in tags:
+            tags.append(t)
+    if not (5 <= len(tags) <= 8):
+        fail("tags must contain 5–8 unique non-empty words after normalization")
 
     caption = str(meta.get("instagram_caption", "")).strip()
     if not caption or len(caption) > 2200 or not caption.lower().endswith("#reels #shorts"):
