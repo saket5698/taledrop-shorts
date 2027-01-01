@@ -968,5 +968,18 @@
       "Wikipedia, Corona discharge https://en.wikipedia.org/wiki/Corona_discharge"
     ],
     "published_at": "2027-01-01T21:00:00Z"
+  },
+  {
+    "date": "2027-01-01T21:09:34.679303+05:30",
+    "slug": "horror-cartoon-20270101-1523",
+    "mode": "horror-cartoon",
+    "title": "He Asked for Water, Not Shelter — The Legend Says Never Pour It",
+    "youtube_url": "https://www.youtube.com/watch?v=lVv0Db5RD94",
+    "instagram_url": "https://www.instagram.com/reel/DhqJI_qSIsg/",
+    "sources": [
+      "Wikipedia, \"Kelpie\" (supports the folklore of shape-shifting water spirits that take human form and carry a danger of water) https://en.wikipedia.org/wiki/Kelpie",
+      "Wikipedia, \"Apotropaic magic\" (supports traditional protective customs used at doors and households to turn away harmful influences) https://en.wikipedia.org/wiki/Apotropaic_magic"
+    ],
+    "status": "youtube+instagram published"
   }
 ]
