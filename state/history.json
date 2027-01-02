@@ -999,7 +999,23 @@
     "slug": "hindi-20270101",
     "mode": "longform",
     "title": "हवा ने माँ की लोरी गाई | अंधेरे के पीछे",
-    "sources": ["https://en.wikipedia.org/wiki/Aeolian_harp", "https://en.wikipedia.org/wiki/Aeolian_sound"],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Aeolian_harp",
+      "https://en.wikipedia.org/wiki/Aeolian_sound"
+    ],
     "published_at": "2027-01-02T21:00:00Z"
+  },
+  {
+    "date": "2027-01-02T19:40:48.342275+05:30",
+    "slug": "horror-cartoon-20270102-1357",
+    "mode": "horror-cartoon",
+    "title": "The Midnight Bell Tolled for Our House — The Legend Says Never Answer It",
+    "youtube_url": "https://www.youtube.com/watch?v=kPO-nqtjTSY",
+    "instagram_url": "https://www.instagram.com/reel/Dhsjx3NM0o3/",
+    "sources": [
+      "Wikipedia, \"Death knell\" (supports the passing-bell custom rung to announce a death) https://en.wikipedia.org/wiki/Death_knell",
+      "Wikipedia, \"Soul cake\" (supports the folk custom of offering food to visiting spirits of the dead) https://en.wikipedia.org/wiki/Soul_cake"
+    ],
+    "status": "youtube+instagram published"
   }
 ]
